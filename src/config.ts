@@ -2,7 +2,7 @@
 // Le patron (administrateur) est le compte inscrit avec ce numéro.
 // Il est gratuit à vie et voit l'onglet "Admin".
 
-export const ADMIN_PHONE = '764066240';
+export const ADMIN_PHONE = '771249672';
 
 // Numéros affichés sur l'écran de paiement (abonnement expiré).
 export const WAVE_NUMBER = '771249672';
@@ -18,7 +18,7 @@ export const SUBSCRIPTION_PRICE = 10000;
 // Modifiable ici (4 chiffres).
 export const ADMIN_PIN = '1234';
 
-// Retourne true si l'identifiant correspond au patron (764066240),
+// Retourne true si l'identifiant correspond au patron (771249672),
 // avec ou sans l'indicatif +221, espaces/tirets ignorés.
 export function isPatronIdentifier(identifier: string): boolean {
   let digits = identifier.replace(/\D/g, '');
