@@ -2,7 +2,7 @@
 // Le patron (administrateur) est le compte inscrit avec ce numéro.
 // Il est gratuit à vie et voit l'onglet "Admin".
 
-export const ADMIN_PHONE = '771249672';
+export const ADMIN_PHONE = '764066240';
 
 // Numéros affichés sur l'écran de paiement (abonnement expiré).
 export const WAVE_NUMBER = '771249672';
