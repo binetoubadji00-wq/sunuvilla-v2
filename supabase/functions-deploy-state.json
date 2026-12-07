@@ -1,0 +1,9 @@
+{
+  "projectId": "73459085",
+  "functions": {
+    "reset-user-password": {
+      "hasChanged": false,
+      "hash": "ea2074c70b985d552e193dd4971fc98827c374d42239245295b40da5a39d49d3"
+    }
+  }
+}

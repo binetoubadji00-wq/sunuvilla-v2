@@ -1,0 +1,4 @@
+# Supabase config
+
+[functions.reset-user-password]
+verify_jwt = true
