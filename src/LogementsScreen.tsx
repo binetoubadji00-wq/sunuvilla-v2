@@ -6,11 +6,6 @@ import {
   Plus,
   Pencil,
   Trash2,
-  Waves,
-  Wind,
-  Wifi,
-  Sun,
-  ShieldCheck,
   Users,
   MapPin,
 } from 'lucide-react';
@@ -19,6 +14,7 @@ import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button, Field, TextInput } from '@/components/ui';
+import { amenityLabel } from '@/lib/amenities';
 import type { Villa } from '@/lib/types';
 
 interface LogementsScreenProps {
@@ -32,14 +28,6 @@ const PROPERTY_TYPES = [
   { value: 'studio', label: 'Studio', icon: <Building2 size={18} /> },
   { value: 'appartement', label: 'Appartement', icon: <Building2 size={18} /> },
   { value: 'chambre_auberge', label: 'Chambre d\u2019auberge', icon: <BedDouble size={18} /> },
-] as const;
-
-const AMENITIES = [
-  { value: 'piscine', label: 'Piscine', icon: <Waves size={16} /> },
-  { value: 'climatisation', label: 'Climatisation', icon: <Wind size={16} /> },
-  { value: 'wifi', label: 'Wi-Fi', icon: <Wifi size={16} /> },
-  { value: 'solaire', label: 'Solaire / Groupe', icon: <Sun size={16} /> },
-  { value: 'gardien', label: 'Gardien', icon: <ShieldCheck size={16} /> },
 ] as const;
 
 const typeLabels: Record<Villa['property_type'], string> = {
@@ -62,7 +50,6 @@ export function LogementsScreen({ villas, passeTempsCounts, onChange }: Logement
     district: '',
     bedrooms: '1',
     capacity: '2',
-    amenities: [] as string[],
     notes: '',
   });
 
@@ -70,7 +57,7 @@ export function LogementsScreen({ villas, passeTempsCounts, onChange }: Logement
     setEditing(null);
     setForm({
       name: '', property_type: 'villa', district: '', bedrooms: '1', capacity: '2',
-      amenities: [], notes: '',
+      notes: '',
     });
     setError('');
     setSheetOpen(true);
@@ -84,20 +71,10 @@ export function LogementsScreen({ villas, passeTempsCounts, onChange }: Logement
       district: v.district ?? '',
       bedrooms: String(v.bedrooms),
       capacity: String(v.capacity),
-      amenities: v.amenities ?? [],
       notes: v.notes ?? '',
     });
     setError('');
     setSheetOpen(true);
-  }
-
-  function toggleAmenity(value: string) {
-    setForm((f) => ({
-      ...f,
-      amenities: f.amenities.includes(value)
-        ? f.amenities.filter((a) => a !== value)
-        : [...f.amenities, value],
-    }));
   }
 
   async function handleSave() {
@@ -107,13 +84,13 @@ export function LogementsScreen({ villas, passeTempsCounts, onChange }: Logement
     setError('');
     try {
       // Les tarifs sont saisis librement à chaque réservation, pas par logement
+      // Les équipements sont saisis à la réservation, pas sur la fiche logement
       const payload = {
         name: form.name.trim(),
         property_type: form.property_type,
         district: form.district.trim() || null,
         bedrooms: parseInt(form.bedrooms, 10) || 1,
         capacity: parseInt(form.capacity, 10) || 1,
-        amenities: form.amenities,
         booking_mode: 'nuit' as const,
         price_per_night: 0,
         passe_temps_enabled: false,
@@ -202,14 +179,11 @@ export function LogementsScreen({ villas, passeTempsCounts, onChange }: Logement
                   </div>
                   {v.amenities.length > 0 && (
                     <div className="flex flex-wrap gap-1.5 mt-2">
-                      {v.amenities.map((a) => {
-                        const meta = AMENITIES.find((m) => m.value === a);
-                        return (
-                          <span key={a} className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-full">
-                            {meta?.icon} {meta?.label ?? a}
-                          </span>
-                        );
-                      })}
+                      {v.amenities.map((a) => (
+                        <span key={a} className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-500 bg-slate-50 border border-slate-100 px-2 py-0.5 rounded-full">
+                          {amenityLabel(a)}
+                        </span>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -293,32 +267,10 @@ export function LogementsScreen({ villas, passeTempsCounts, onChange }: Logement
             </Field>
           </div>
 
-          <Field label="Équipements">
-            <div className="flex flex-wrap gap-2">
-              {AMENITIES.map((a) => {
-                const active = form.amenities.includes(a.value);
-                return (
-                  <button
-                    key={a.value}
-                    type="button"
-                    onClick={() => toggleAmenity(a.value)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition active:scale-95 ${
-                      active
-                        ? 'bg-brand-700 text-white'
-                        : 'bg-white text-slate-600 border border-slate-200'
-                    }`}
-                  >
-                    {a.icon} {a.label}
-                  </button>
-                );
-              })}
-            </div>
-          </Field>
-
-          <Field label="Notes / Détails" hint="Code Wi-Fi, distance de la plage, règles de la maison…">
+          <Field label="Notes / Détails" hint="Distance de la plage, règles de la maison…">
             <textarea
               className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-[15px] text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-brand-500 focus:bg-white focus:ring-2 focus:ring-brand-100 min-h-[80px]"
-              placeholder="ex: Wi-Fi : SunuFiber / mot de passe : salam2024. À 5 min de la plage."
+              placeholder="ex: À 5 min de la plage, règles de la maison…"
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
             />

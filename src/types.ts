@@ -31,6 +31,8 @@ export interface Reservation {
   exit_time: string | null;
   id_card_front: string | null;
   id_card_back: string | null;
+  amenities: string[];
+  wifi_code: string | null;
   created_at: string;
 }
 

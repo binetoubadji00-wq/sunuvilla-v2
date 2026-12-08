@@ -24,6 +24,7 @@ import { EmptyState } from '@/components/EmptyState';
 import { BottomSheet } from '@/components/BottomSheet';
 import { Button, Field, TextInput, Select } from '@/components/ui';
 import { ActivityLog } from '@/lib/types';
+import { BOOKING_AMENITIES } from '@/lib/amenities';
 import {
   formatFCFA,
   formatDate,
@@ -102,6 +103,8 @@ export function ReservationsScreen({ villas, reservations, profile, activityLog,
     total_price: '',
     advance_paid: '',
     payment_method: 'Wave',
+    amenities: [] as string[],
+    wifi_code: '',
   });
 
   const passeTempsActif = profile?.passe_temps === true;
@@ -158,6 +161,8 @@ export function ReservationsScreen({ villas, reservations, profile, activityLog,
       total_price: '',
       advance_paid: '',
       payment_method: 'Wave',
+      amenities: [],
+      wifi_code: '',
     };
   }
 
@@ -183,6 +188,8 @@ export function ReservationsScreen({ villas, reservations, profile, activityLog,
       total_price: String(r.total_price),
       advance_paid: String(r.advance_paid),
       payment_method: r.payment_method || 'Wave',
+      amenities: r.amenities ?? [],
+      wifi_code: r.wifi_code ?? '',
     });
     resetIdPhotos();
     setError('');
@@ -317,6 +324,8 @@ export function ReservationsScreen({ villas, reservations, profile, activityLog,
         booking_type: effectiveType,
         entry_time: effectiveType === 'passe_temps' ? form.entry_time : null,
         exit_time: effectiveType === 'passe_temps' ? form.exit_time : null,
+        amenities: form.amenities,
+        wifi_code: form.wifi_code.trim() || null,
       };
       let resId = editing?.id ?? null;
       if (editing) {
@@ -828,6 +837,43 @@ export function ReservationsScreen({ villas, reservations, profile, activityLog,
               placeholder="77 123 45 67"
               value={form.client_phone}
               onChange={(e) => setForm({ ...form, client_phone: e.target.value })}
+            />
+          </Field>
+
+          <Field label="Équipements" hint="Ce que le client trouve dans le logement pour ce séjour">
+            <div className="flex flex-wrap gap-2">
+              {BOOKING_AMENITIES.map((a) => {
+                const active = form.amenities.includes(a.value);
+                return (
+                  <button
+                    key={a.value}
+                    type="button"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        amenities: f.amenities.includes(a.value)
+                          ? f.amenities.filter((x) => x !== a.value)
+                          : [...f.amenities, a.value],
+                      }))
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition active:scale-95 ${
+                      active
+                        ? 'bg-brand-700 text-white'
+                        : 'bg-white text-slate-600 border border-slate-200'
+                    }`}
+                  >
+                    {a.icon} {a.label}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+
+          <Field label="Code Wi-Fi" hint="Réseau et mot de passe donnés au client">
+            <TextInput
+              placeholder="ex: SunuFiber / salam2024"
+              value={form.wifi_code}
+              onChange={(e) => setForm({ ...form, wifi_code: e.target.value })}
             />
           </Field>
 
