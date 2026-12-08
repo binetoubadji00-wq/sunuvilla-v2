@@ -19,7 +19,6 @@ import { supabase } from '@/lib/supabase';
 import { ScreenHeader } from '@/components/ScreenHeader';
 import { EmptyState } from '@/components/EmptyState';
 import { formatDate, formatPhoneDisplay, daysUntil } from '@/lib/format';
-import { ADMIN_PIN } from '@/lib/config';
 import type { AdminUser } from '@/lib/types';
 
 interface PatronDashboardProps {
@@ -41,6 +40,10 @@ export function PatronDashboard({ onDemoMode, demoMode }: PatronDashboardProps) 
   const [unlocked, setUnlocked] = useState(false);
   const [pin, setPin] = useState('');
   const [pinError, setPinError] = useState(false);
+  const [verifying, setVerifying] = useState(false);
+  const [setupPinValue, setSetupPinValue] = useState('');
+  const [setupBusy, setSetupBusy] = useState(false);
+  const [setupError, setSetupError] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<AdminUser | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [pinConfigured, setPinConfigured] = useState<boolean | null>(null);
@@ -239,13 +242,43 @@ export function PatronDashboard({ onDemoMode, demoMode }: PatronDashboardProps) 
     setTimeout(() => setPinMsg(null), 4000);
   }
 
-  function submitPin(code: string) {
-    if (code === ADMIN_PIN) {
-      setUnlocked(true);
-      setPinError(false);
-    } else {
+  async function submitPin(code: string) {
+    setVerifying(true);
+    try {
+      const { data, error } = await supabase.rpc('verify_owner_pin', { p_pin: code });
+      if (!error && data === true) {
+        setUnlocked(true);
+        setPinError(false);
+      } else {
+        setPinError(true);
+        setTimeout(() => { setPin(''); setPinError(false); }, 600);
+      }
+    } catch {
       setPinError(true);
       setTimeout(() => { setPin(''); setPinError(false); }, 600);
+    } finally {
+      setVerifying(false);
+    }
+  }
+
+  async function setupPin(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/\d{4}/.test(setupPinValue) || setupPinValue.length !== 4) {
+      setSetupError('Le code doit contenir exactement 4 chiffres.');
+      return;
+    }
+    setSetupBusy(true);
+    setSetupError('');
+    try {
+      const { error } = await supabase.rpc('set_owner_pin', { p_pin: setupPinValue });
+      if (error) throw error;
+      setPinConfigured(true);
+      setSetupPinValue('');
+      setUnlocked(true);
+    } catch {
+      setSetupError('Configuration impossible. Veuillez réessayer.');
+    } finally {
+      setSetupBusy(false);
     }
   }
 
@@ -257,6 +290,41 @@ export function PatronDashboard({ onDemoMode, demoMode }: PatronDashboardProps) 
   }
 
   if (!unlocked) {
+    // Première ouverture : aucun PIN encore défini — l'utilisateur choisit son code
+    if (pinConfigured === false) {
+      return (
+        <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in">
+          <div className="w-16 h-16 rounded-3xl bg-brand-700 text-white flex items-center justify-center shadow-lg shadow-brand-700/30 mb-4">
+            <Lock size={28} />
+          </div>
+          <h2 className="font-bold text-slate-900 text-lg">Protégez votre espace</h2>
+          <p className="text-sm text-slate-400 mt-1 mb-6 text-center max-w-xs">
+            Choisissez un code PIN à 4 chiffres. Il vous sera demandé à chaque ouverture.
+          </p>
+          <form onSubmit={setupPin} className="w-full max-w-xs space-y-3">
+            <input
+              type="tel"
+              inputMode="numeric"
+              maxLength={4}
+              autoFocus
+              placeholder="••••"
+              value={setupPinValue}
+              onChange={(e) => setSetupPinValue(e.target.value.replace(/\D/g, '').slice(0, 4))}
+              className="w-full rounded-2xl border-2 border-slate-200 bg-white px-4 py-4 text-center text-2xl font-mono font-bold tracking-[0.5em] outline-none transition focus:border-brand-500"
+            />
+            {setupError && <p className="text-xs text-red-500 text-center">{setupError}</p>}
+            <button
+              type="submit"
+              disabled={setupBusy || setupPinValue.length !== 4}
+              className="w-full rounded-xl bg-brand-700 text-white py-3.5 text-sm font-bold active:scale-[0.98] transition disabled:opacity-50"
+            >
+              {setupBusy ? '…' : 'Définir mon code et entrer'}
+            </button>
+          </form>
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-[70vh] flex flex-col items-center justify-center px-6 animate-fade-in">
         <div className="w-16 h-16 rounded-3xl bg-brand-700 text-white flex items-center justify-center shadow-lg shadow-brand-700/30 mb-4">
@@ -281,6 +349,7 @@ export function PatronDashboard({ onDemoMode, demoMode }: PatronDashboardProps) 
           ))}
         </div>
         {pinError && <p className="text-xs text-red-500 mb-2">Code incorrect</p>}
+        {verifying && <p className="text-xs text-slate-400 mb-2">Vérification…</p>}
         <div className="grid grid-cols-3 gap-3 mt-4">
           {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((d) => (
             <button

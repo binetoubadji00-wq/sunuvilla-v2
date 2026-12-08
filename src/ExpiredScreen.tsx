@@ -5,12 +5,11 @@ import {
   Check,
   MessageCircle,
   Wallet,
-  Phone,
   CalendarClock,
 } from 'lucide-react';
 import { Button } from '@/components/ui';
 import { formatFCFA, formatPhoneDisplay } from '@/lib/format';
-import { WAVE_NUMBER, ORANGE_MONEY_NUMBER, SUBSCRIPTION_PRICE, ADMIN_PHONE } from '@/lib/config';
+import { WAVE_NUMBER, SUBSCRIPTION_PRICE, ADMIN_PHONE } from '@/lib/config';
 import type { Session } from '@supabase/supabase-js';
 import type { Profile } from '@/lib/types';
 import { supabase } from '@/lib/supabase';
@@ -22,7 +21,7 @@ interface ExpiredScreenProps {
 }
 
 export function ExpiredScreen({ profile, session, onReactivate }: ExpiredScreenProps) {
-  const [copied, setCopied] = useState<'wave' | 'orange' | null>(null);
+  const [copied, setCopied] = useState(false);
   const [checking, setChecking] = useState(false);
 
   const isExpired = profile.subscription_status === 'trial' &&
@@ -36,11 +35,11 @@ export function ExpiredScreen({ profile, session, onReactivate }: ExpiredScreenP
 
   const managerIdentifier = profile.phone || session.user.email || '';
 
-  async function copyNumber(type: 'wave' | 'orange', number: string) {
+  async function copyNumber() {
     try {
-      await navigator.clipboard.writeText(number);
-      setCopied(type);
-      setTimeout(() => setCopied(null), 2000);
+      await navigator.clipboard.writeText(WAVE_NUMBER);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     } catch {
       // clipboard may be blocked; fallback select
     }
@@ -103,27 +102,20 @@ export function ExpiredScreen({ profile, session, onReactivate }: ExpiredScreenP
             <p className="text-sm text-slate-400 mt-1">par mois, sans engagement</p>
           </div>
 
-          {/* Payment numbers */}
+          {/* Payment number — Wave uniquement */}
           <div className="space-y-3 mb-5">
             <PaymentRow
               icon={<Wallet size={20} className="text-[#1BC1D7]" />}
               label="Wave"
               number={WAVE_NUMBER}
-              copied={copied === 'wave'}
-              onCopy={() => copyNumber('wave', WAVE_NUMBER)}
-            />
-            <PaymentRow
-              icon={<Phone size={20} className="text-orange-500" />}
-              label="Orange Money"
-              number={ORANGE_MONEY_NUMBER}
-              copied={copied === 'orange'}
-              onCopy={() => copyNumber('orange', ORANGE_MONEY_NUMBER)}
+              copied={copied}
+              onCopy={copyNumber}
             />
           </div>
 
           <div className="rounded-xl bg-slate-50 px-4 py-3 mb-5">
             <p className="text-xs text-slate-500 leading-relaxed text-center">
-              Effectuez le paiement via Wave ou Orange Money, copiez le numéro ci-dessus,
+              Effectuez le paiement via Wave, copiez le numéro ci-dessus,
               puis envoyez la preuve via WhatsApp pour activation.
             </p>
           </div>
